@@ -1,130 +1,58 @@
-# Build-a-Complete-Medical-Chatbot-with-LLMs-LangChain-Pinecone-Flask-AWS
+# Medical Chatbot (RAG with LangChain, Pinecone, Flask and AWS)
 
-# How to run?
-### STEPS:
+A question-answering chatbot that answers medical questions from a reference PDF. It finds the most relevant passages in Pinecone and gives them to GPT-4o, which answers only from that text and says when it doesn't know.
 
-Clone the repository
+> **Credit:** I built this by following the tutorial by [Boktiar Ahmed Bappy (entbappy)](https://github.com/entbappy/Build-a-Complete-Medical-Chatbot-with-LLMs-LangChain-Pinecone-Flask-AWS). The application code is his. It is used under the Apache 2.0 licence, which is included in this repository.
+
+## What I changed
+
+- **GitHub Actions deployment:** replaced the manual `docker build` and `docker push` commands with `docker/setup-buildx-action` and `docker/build-push-action`, to fix a failing image build before it is pushed to Amazon ECR.
+
+This is a learning project. For AI work I designed myself, see [AI-Powered Research Assistant](https://github.com/Ibrahim-rana/-AI-Powered-Research-Assistant-Python-FastAPI-LangGraph-React).
+
+## How it works
+
+1. `store_index.py` loads the PDF, splits it into 500-character chunks with a 20-character overlap, and turns them into embeddings with `sentence-transformers/all-MiniLM-L6-v2` (384 dimensions).
+2. The embeddings are stored in a Pinecone index called `medical-chatbot`, using cosine similarity.
+3. `app.py` retrieves the 3 closest chunks for each question and sends them to GPT-4o through a LangChain retrieval chain.
+4. The system prompt limits answers to three sentences and tells the model to say when it doesn't know.
+
+## Run it locally
 
 ```bash
-git clonehttps://github.com/entbappy/Build-a-Complete-Medical-Chatbot-with-LLMs-LangChain-Pinecone-Flask-AWS.git
-```
-### STEP 01- Create a conda environment after opening the repository
-
-```bash
+git clone https://github.com/Ibrahim-rana/Medical_Chatbot_with_langchain_flask_and_AWS.git
+cd Medical_Chatbot_with_langchain_flask_and_AWS
 conda create -n medibot python=3.10 -y
-```
-
-```bash
 conda activate medibot
-```
-
-
-### STEP 02- install the requirements
-```bash
 pip install -r requirements.txt
 ```
 
-
-### Create a `.env` file in the root directory and add your Pinecone & openai credentials as follows:
+Create a `.env` file in the project folder:
 
 ```ini
-PINECONE_API_KEY = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-OPENAI_API_KEY = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+PINECONE_API_KEY="your-key"
+OPENAI_API_KEY="your-key"
 ```
 
+Put your own reference PDF in the `data/` folder, then run:
 
 ```bash
-# run the following command to store embeddings to pinecone
 python store_index.py
-```
-
-```bash
-# Finally run the following command
 python app.py
 ```
 
-Now,
-```bash
-open up localhost:
-```
+Open http://localhost:8080
 
+## Deployment
 
-### Techstack Used:
+A push to `main` runs a GitHub Actions workflow that builds the Docker image, pushes it to Amazon ECR, and runs it on an EC2 machine set up as a self-hosted runner.
 
-- Python
-- LangChain
-- Flask
-- GPT
-- Pinecone
+It needs these GitHub secrets: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `ECR_REPO`, `PINECONE_API_KEY` and `OPENAI_API_KEY`.
 
+## Tech stack
 
+Python, LangChain, OpenAI GPT-4o, Hugging Face embeddings, Pinecone, Flask, Docker, GitHub Actions, AWS (ECR and EC2)
 
-# AWS-CICD-Deployment-with-Github-Actions
+## Note
 
-## 1. Login to AWS console.
-
-## 2. Create IAM user for deployment
-
-	#with specific access
-
-	1. EC2 access : It is virtual machine
-
-	2. ECR: Elastic Container registry to save your docker image in aws
-
-
-	#Description: About the deployment
-
-	1. Build docker image of the source code
-
-	2. Push your docker image to ECR
-
-	3. Launch Your EC2 
-
-	4. Pull Your image from ECR in EC2
-
-	5. Lauch your docker image in EC2
-
-	#Policy:
-
-	1. AmazonEC2ContainerRegistryFullAccess
-
-	2. AmazonEC2FullAccess
-
-	
-## 3. Create ECR repo to store/save docker image
-    - Save the URI: 315865595366.dkr.ecr.us-east-1.amazonaws.com/medicalbot
-
-	
-## 4. Create EC2 machine (Ubuntu) 
-
-## 5. Open EC2 and Install docker in EC2 Machine:
-	
-	
-	#optinal
-
-	sudo apt-get update -y
-
-	sudo apt-get upgrade
-	
-	#required
-
-	curl -fsSL https://get.docker.com -o get-docker.sh
-
-	sudo sh get-docker.sh
-
-	sudo usermod -aG docker ubuntu
-
-	newgrp docker
-	
-# 6. Configure EC2 as self-hosted runner:
-    setting>actions>runner>new self hosted runner> choose os> then run command one by one
-
-
-# 7. Setup github secrets:
-
-   - AWS_ACCESS_KEY_ID
-   - AWS_SECRET_ACCESS_KEY
-   - AWS_DEFAULT_REGION
-   - ECR_REPO
-   - PINECONE_API_KEY
-   - OPENAI_API_KEY
+For learning only. It does not give medical advice.
